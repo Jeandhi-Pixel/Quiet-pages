@@ -151,8 +151,12 @@
           </div>
           <label class="spaces-sick-check" for="entry-sick">
             <input type="checkbox" id="entry-sick">
-            <span class="spaces-sick-check-icon" aria-hidden="true">🤢</span>
-            <span class="spaces-sick-check-copy"><strong>Sick day</strong><small>Rest is enough. Workouts and routine reminders are paused for this date.</small></span>
+            <svg class="spaces-sick-check-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M10 14V5a3 3 0 0 0-6 0v9a5 5 0 1 0 6 0Z"></path>
+              <path d="M7 8v9"></path>
+              <circle cx="7" cy="18" r="1.5" fill="currentColor" stroke="none"></circle>
+            </svg>
+            <span>Sick day</span>
           </label>
           <label class="field-label" for="entry-title">A title, if you'd like</label>
           <input id="entry-title" class="entry-title-input" type="text" maxlength="160" placeholder="What's on your mind?" autocomplete="off">
