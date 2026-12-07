@@ -115,13 +115,15 @@ test('meditation form uses encrypted vault save hook; removing an entry also sav
     goTab:tab=>{route=tab;}
   });
   P.unlocked();
-  const date='2026-11-25';
+  const today=new Date();
+  const date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),
+    String(today.getDate()).padStart(2,'0')].join('-');
   get('spaces-meditation-date').listeners.change({target:{value:date}});
   get('spaces-meditation-minutes').value='20';
   get('spaces-meditation-form').listeners.submit({preventDefault(){}});
   await new Promise(r=>setTimeout(r,15));
   assert.equal(vault.routines.meditations[date],20);
-  assert.ok(saved.at(-1).includes('"2026-11-25":20'));
+  assert.ok(saved.at(-1).includes(JSON.stringify(date)+':20'));
   P.render('progress');
   const grid=get('spaces-calendar-grid');
   assert.ok(grid.children.length>=35);
