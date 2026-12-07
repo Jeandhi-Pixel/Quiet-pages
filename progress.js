@@ -40,11 +40,22 @@ const QuietProgress = (() => {
     }
     const value=vault?.routines?.meditations?.[key];
     const meditation=Number.isInteger(value)&&value>0?value:0;
-    return {journal,exercise,skincare,meditation,sick,active:journal||exercise>0||skincare>0||meditation>0};
+    const requirements=typeof QuietSpaces!=='undefined'
+      ?QuietSpaces.dayRequirements(vault?.routines,key,sick)
+      :{skincareKeys:[],workoutKeys:[],workout:'rest'};
+    const writtenJournal=!!entry && (!!entry.title?.trim() || !!entry.body?.trim());
+    const careDone=requirements.skincareKeys.length>0 &&
+      requirements.skincareKeys.every(k=>logs[k]==='done');
+    const workoutDone=requirements.workoutKeys.every(k=>logs[k]==='done');
+    // A sick day is not graded, even if the user chose to log some activities.
+    const golden=!sick && writtenJournal && careDone && workoutDone && meditation>0;
+    return {journal,exercise,skincare,meditation,sick,golden,
+      careDone,workoutDone,writtenJournal,
+      active:journal||exercise>0||skincare>0||meditation>0};
   }
   function monthStats(vault,y,m){
     const count=new Date(y,m+1,0).getDate();
-    const sums={active:0,journal:0,exercise:0,skincare:0,meditation:0,sick:0,minutes:0};
+    const sums={active:0,journal:0,exercise:0,skincare:0,meditation:0,sick:0,golden:0,minutes:0};
     for(let i=1;i<=count;i++){
       const d=day(vault,keyOf(new Date(y,m,i)));
       if(d.active)sums.active++;
@@ -53,6 +64,7 @@ const QuietProgress = (() => {
       if(d.skincare)sums.skincare++;
       if(d.meditation){sums.meditation++;sums.minutes+=d.meditation;}
       if(d.sick)sums.sick++;
+      if(d.golden)sums.golden++;
     }
     return sums;
   }
@@ -74,6 +86,11 @@ const QuietProgress = (() => {
     if(!v||!root)return;
     const d=day(v,selected);
     $('spaces-progress-selected').textContent=readable(selected);
+    const full=$('spaces-progress-full-day');
+    full.hidden=!(d.golden||d.sick);
+    full.className=d.golden?'spaces-golden-note':'spaces-recovery-note';
+    full.textContent=d.golden?'★ Golden day — journaling, skincare, meditation and any planned movement are complete.'
+      :'Recovery day — there is no completion checklist on a sick day.';
     root.replaceChildren();
     const labels=[
       ['journal','Journal',d.journal?'Entry recorded':'No entry recorded'],
@@ -113,12 +130,18 @@ const QuietProgress = (() => {
       const btn=node('button','spaces-calendar-day');
       btn.type='button';btn.dataset.calendarDate=date;
       if(date===today)btn.classList.add('is-today');
+      if(flags.golden)btn.classList.add('is-golden');
       if(date===selected)btn.classList.add('is-selected');
       btn.setAttribute('aria-pressed',String(date===selected));
       const active=kinds.filter(([name])=>name==='journal'?flags.journal:name==='sick'?flags.sick:flags[name]>0)
         .map(([,label])=>label);
-      btn.setAttribute('aria-label',readable(date)+': '+(active.length?active.join(', '):'No activities logged'));
+      btn.setAttribute('aria-label',readable(date)+': '+(active.length?active.join(', '):'No activities logged')+(flags.golden?' · Golden day completed':''));
       btn.append(node('span','spaces-calendar-number',n));
+      if(flags.golden){
+        const star=node('span','spaces-calendar-gold-star','★');
+        star.setAttribute('aria-hidden','true');
+        btn.append(star);
+      }
       const dots=node('span','spaces-calendar-icons');
       dots.setAttribute('aria-hidden','true');
       for(const [kind] of kinds)if(kind==='journal'?flags.journal:kind==='sick'?flags.sick:flags[kind]>0)
@@ -133,6 +156,7 @@ const QuietProgress = (() => {
     $('spaces-progress-care-days').textContent=stats.skincare;
     $('spaces-progress-meditation-days').textContent=stats.meditation;
     $('spaces-progress-sick-days').textContent=stats.sick;
+    $('spaces-progress-golden-days').textContent=stats.golden;
     $('spaces-progress-minutes').textContent=stats.minutes+' min';
     renderDayDetails();
   }
