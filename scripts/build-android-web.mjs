@@ -20,6 +20,7 @@ const assets = [
   'exercise-guide.js',
   'spaces.js',
   'progress.js',
+  'memory.js',
   'app.js',
   'manifest.webmanifest'
 ];
