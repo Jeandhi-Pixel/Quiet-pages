@@ -204,6 +204,17 @@
       <section id="view-exercise" class="view" aria-label="Exercise plan" hidden>
         <div class="section-head"><div><p class="card-kicker">WEEKLY CURVES</p><h2>Movement at your pace.</h2></div></div>
         <p class="spaces-muted">Two strength days and two yoga sessions per week. Check off exercises individually; your history is encrypted.</p>
+        <div id="spaces-workout-override-container" class="spaces-panel spaces-workout-override-container">
+          <label class="field-label" for="spaces-workout-override">Workout for this date</label>
+          <select id="spaces-workout-override" class="text-input">
+            <option value="default">Use normal weekly plan</option>
+            <option value="a">Strength A</option>
+            <option value="b">Strength B</option>
+            <option value="yoga">Yoga</option>
+            <option value="rest">Rest / recovery day</option>
+          </select>
+          <p class="spaces-muted">Move a session to another date without changing your usual weekly schedule. Sick days automatically have no workout.</p>
+        </div>
         <div id="spaces-exercise-content" class="spaces-content"></div>
       </section>
       <section id="view-selfcare" class="view" aria-label="Skincare and haircare" hidden>
