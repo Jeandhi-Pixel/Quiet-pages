@@ -45,8 +45,8 @@ const QuietProgress = (() => {
       :{skincareKeys:[],workoutKeys:[],workout:'rest'};
     const writtenJournal=!!entry && (!!entry.title?.trim() || !!entry.body?.trim());
     const careDone=requirements.skincareKeys.length>0 &&
-      requirements.skincareKeys.every(k=>logs[k]==='done');
-    const workoutDone=requirements.workoutKeys.every(k=>logs[k]==='done');
+      requirements.skincareKeys.every(k=>log[k]==='done');
+    const workoutDone=requirements.workoutKeys.every(k=>log[k]==='done');
     // A sick day is not graded, even if the user chose to log some activities.
     const golden=!sick && writtenJournal && careDone && workoutDone && meditation>0;
     return {journal,exercise,skincare,meditation,sick,golden,
