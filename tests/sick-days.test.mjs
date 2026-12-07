@@ -135,12 +135,12 @@ test('sick days suppress BOTH care and workouts, but rescheduled Thu/Sat workout
 test('Sick day control uses a compact accessible checkbox and line icon, not an emoji',()=>{
   const markup=get('index.html');
   const styles=get('spaces.css');
-  const match=markup.match(/<label class="spaces-sick-check" for="entry-sick">([\\s\\S]*?)<\\/label>/);
+  const match=markup.match(/<label class="spaces-sick-check" for="entry-sick">([\s\S]*?)<\/label>/);
   assert.ok(match);
   const fragment=match[1];
   assert.match(fragment,/<input type="checkbox" id="entry-sick">/);
-  assert.match(fragment,/<svg\\b[^>]*aria-hidden="true"/);
-  assert.match(fragment,/<span>Sick day<\\/span>/);
-  assert.doesNotMatch(fragment,/🤢|<small\\b|spaces-sick-check-copy/);
-  assert.match(styles,/\\.spaces-sick-check\\{display:inline-flex/);
+  assert.match(fragment,/<svg\b[^>]*aria-hidden="true"/);
+  assert.match(fragment,/<span>Sick day<\/span>/);
+  assert.doesNotMatch(fragment,/🤢|<small\b|spaces-sick-check-copy/);
+  assert.match(styles,/\.spaces-sick-check\{display:inline-flex/);
 });
