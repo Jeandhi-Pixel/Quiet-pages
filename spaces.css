@@ -167,14 +167,13 @@
 
 
 /* Sick day marker: journal-only and always optional. */
-.spaces-sick-check{display:flex;gap:12px;align-items:center;padding:14px 15px;margin:13px 0 21px;background:#eef5e8;border:1px solid #c7dabb;border-radius:14px;cursor:pointer;color:#36583a}
-.spaces-sick-check input{width:19px;height:19px;accent-color:#4d875c;flex:none;margin:0}
-.spaces-sick-check-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;font-size:21px;background:#dfebd2;border-radius:50%}
-.spaces-sick-check-copy{display:grid;gap:4px;min-width:0}
-.spaces-sick-check-copy strong{font-size:14px}
-.spaces-sick-check-copy small{font-size:12px;line-height:1.45;color:#526b52}
-.spaces-sick-check:has(input:checked){border-color:#56916c;background:#dfeedd;box-shadow:inset 0 0 0 1px #91b497}
-.spaces-sick-check:focus-within{outline:2px solid #56916c;outline-offset:2px}
+.spaces-sick-check{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:5px 7px;margin:4px 0 12px;border:1px solid transparent;border-radius:7px;cursor:pointer;color:#68776e;font-size:13px;font-weight:500;line-height:1.3}
+.spaces-sick-check input{width:16px;height:16px;accent-color:#607d6a;flex:none;margin:0}
+.spaces-sick-check-icon{width:16px;height:16px;flex:none;color:#829489}
+.spaces-sick-check:hover{background:rgba(109,143,115,.07)}
+.spaces-sick-check:has(input:checked){color:#3e6b4d;background:rgba(109,143,115,.08)}
+.spaces-sick-check:has(input:checked) .spaces-sick-check-icon{color:#507c5d}
+.spaces-sick-check:focus-within{outline:2px solid #689477;outline-offset:2px}
 .spaces-workout-override-container{margin:0 0 17px;padding:15px 18px}
 .spaces-workout-override-container .field-label{display:block;margin:0 0 8px}
 #spaces-workout-override{width:100%;max-width:360px;margin:0 0 8px}
