@@ -1,7 +1,7 @@
 {
-  "version": "0.2.5",
+  "version": "0.2.6",
   "nativeRevision": 1,
-  "url": "https://raw.githubusercontent.com/Jeandhi-Pixel/Quiet-pages/main/ota/releases/quiet-spaces-v0.2.5.zip",
-  "checksum": "a3d8b356a2c9adf53066ef8aa3e073f4b4a7a0c675876dd590d27105509817ec",
-  "notes": "Compact Sick day checkbox with line icon, plus easy Move/Add workout actions by date."
+  "url": "https://raw.githubusercontent.com/Jeandhi-Pixel/Quiet-pages/main/ota/releases/quiet-spaces-v0.2.6.zip",
+  "checksum": "8623356ec0feea1593d9bf01c9c21d8d7b17055a588e6bb9472cec931b42a086",
+  "notes": "New encrypted Memory section with custom reminders, golden days in Progress, and centered calendar legend icons."
 }
