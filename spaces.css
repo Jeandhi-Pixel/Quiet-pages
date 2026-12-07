@@ -198,8 +198,8 @@
   .spaces-calendar-day{min-height:91px;padding:7px 1px 6px}
   .spaces-calendar-day.is-selected{padding:6px 0 5px}
   .spaces-calendar-blank{min-height:91px}
-  .spaces-calendar-icons{grid-template-columns:repeat(2,16px);gap:2px}
-  .spaces-calendar-icon{width:16px;height:16px;font-size:11px}
+  .spaces-calendar-icons{grid-template-columns:repeat(2,15px);gap:2px}
+  .spaces-calendar-icon{width:15px;height:15px;font-size:10.5px}
   .spaces-calendar-legend .spaces-calendar-icon{width:19px;height:19px;font-size:12px}
   .spaces-progress-detail .spaces-calendar-icon{width:26px;height:26px;font-size:17px}
   .spaces-calendar-number{font-size:12px}
