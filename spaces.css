@@ -164,3 +164,44 @@
   .spaces-meditation-actions .btn{flex:1}
 }
 @media(prefers-reduced-motion:reduce){.spaces-calendar-day{transition:none}}
+
+
+/* Sick day marker: journal-only and always optional. */
+.spaces-sick-check{display:flex;gap:12px;align-items:center;padding:14px 15px;margin:13px 0 21px;background:#eef5e8;border:1px solid #c7dabb;border-radius:14px;cursor:pointer;color:#36583a}
+.spaces-sick-check input{width:19px;height:19px;accent-color:#4d875c;flex:none;margin:0}
+.spaces-sick-check-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;font-size:21px;background:#dfebd2;border-radius:50%}
+.spaces-sick-check-copy{display:grid;gap:4px;min-width:0}
+.spaces-sick-check-copy strong{font-size:14px}
+.spaces-sick-check-copy small{font-size:12px;line-height:1.45;color:#526b52}
+.spaces-sick-check:has(input:checked){border-color:#56916c;background:#dfeedd;box-shadow:inset 0 0 0 1px #91b497}
+.spaces-sick-check:focus-within{outline:2px solid #56916c;outline-offset:2px}
+.spaces-workout-override-container{margin:0 0 17px;padding:15px 18px}
+.spaces-workout-override-container .field-label{display:block;margin:0 0 8px}
+#spaces-workout-override{width:100%;max-width:360px;margin:0 0 8px}
+.spaces-workout-override-container .spaces-muted{margin:0;font-size:12px}
+
+/* Five recognizable, small calendar symbols; preserve all five when space is narrow. */
+.spaces-calendar-day{min-height:101px;gap:4px}
+.spaces-calendar-icons{display:grid;grid-template-columns:repeat(3,20px);justify-content:center;align-content:end;gap:3px;min-height:20px}
+.spaces-calendar-icon{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:13px;line-height:1;background:#e4eae4;color:#425d47}
+.spaces-calendar-icon.is-journal{background:#dceedd}
+.spaces-calendar-icon.is-exercise{background:#ece4f6}
+.spaces-calendar-icon.is-skincare{background:#f7e1e6}
+.spaces-calendar-icon.is-meditation{background:#f7ecd2}
+.spaces-calendar-icon.is-sick{background:#d5ecd6}
+.spaces-calendar-legend .spaces-calendar-icon{width:20px;height:20px}
+.spaces-progress-detail .spaces-calendar-icon{margin-top:1px;width:26px;height:26px;font-size:17px}
+.spaces-progress-day-actions{display:flex;gap:10px;flex-wrap:wrap}
+.spaces-progress-day-actions .btn{flex:1 1 190px}
+.spaces-calendar-blank{min-height:101px}
+@media(max-width:620px){
+  .spaces-calendar-day{min-height:91px;padding:7px 1px 6px}
+  .spaces-calendar-day.is-selected{padding:6px 0 5px}
+  .spaces-calendar-blank{min-height:91px}
+  .spaces-calendar-icons{grid-template-columns:repeat(2,16px);gap:2px}
+  .spaces-calendar-icon{width:16px;height:16px;font-size:11px}
+  .spaces-calendar-legend .spaces-calendar-icon{width:19px;height:19px;font-size:12px}
+  .spaces-progress-detail .spaces-calendar-icon{width:26px;height:26px;font-size:17px}
+  .spaces-calendar-number{font-size:12px}
+  .spaces-progress-day-actions .btn{flex-basis:100%}
+}
