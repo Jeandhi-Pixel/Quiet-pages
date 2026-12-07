@@ -705,7 +705,8 @@ async function init() {
     getEntries:() => vault?.entries,
     save:() => queueSave(),toast:showToast});
   QuietProgress.bind({getVault:() => unlocked ? vault : null,
-    save:() => queueSave(),toast:showToast,goTab:showTab});
+    save:() => queueSave(),toast:showToast,goTab:showTab,
+    goJournal:date=>{changeDate(date);showTab('write');}});
   $('lock-btn').addEventListener('click',lockJournal);
   $('delete-entry').addEventListener('click',async () => {
     if (!confirm('Delete this entry? You can recover a previous restore point if one exists.')) return;
