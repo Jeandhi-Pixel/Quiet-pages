@@ -104,8 +104,8 @@ test('sick days suppress BOTH care and workouts, but rescheduled Thu/Sat workout
     created:'2026-11-01',remind:true
   }];
   s.workoutOverrides={
-    '2026-11-26':'a',
-    '2026-11-28':'b',
+    '2026-12-03':'a',
+    '2026-12-05':'b',
     '2026-11-30':'rest'
   };
   const entries={
@@ -118,14 +118,14 @@ test('sick days suppress BOTH care and workouts, but rescheduled Thu/Sat workout
     assert.ok(!notices.some(n=>String(n.id).startsWith(key.replaceAll('-',''))),
       'no notification on '+key);
   }
-  const thursday=notices.find(n=>n.id===202611263);
-  const saturday=notices.find(n=>n.id===202611283);
+  const thursday=notices.find(n=>n.id===202612033);
+  const saturday=notices.find(n=>n.id===202612053);
   assert.equal(thursday?.title,'Quiet Spaces');
   assert.equal(saturday?.title,'Quiet Spaces');
   s.settings.discreet=false;
   const named=notifications.build(s,new Date(2026,10,25,7,0),entries);
-  assert.ok(named.some(n=>n.id===202611263 && n.title.includes('Strength A')));
-  assert.ok(named.some(n=>n.id===202611283 && n.title.includes('Strength B')));
+  assert.ok(named.some(n=>n.id===202612033 && n.title.includes('Strength A')));
+  assert.ok(named.some(n=>n.id===202612053 && n.title.includes('Strength B')));
   const all=progress.monthStats({entries,routines:s},2026,10);
   assert.equal(all.sick,2);
   assert.equal(all.active,0);
