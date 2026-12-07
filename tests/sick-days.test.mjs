@@ -15,7 +15,8 @@ function appForEditor(){
     'entry-body':{value:''},
     'entry-sick':{checked:false},
     'delete-entry':{hidden:true},
-    'entry-count':{textContent:''}
+    'entry-count':{textContent:''},
+    'history-count':{textContent:''}
   };
   const doc={
     getElementById:id=>els[id],
@@ -24,7 +25,7 @@ function appForEditor(){
   };
   const app=vm.runInNewContext(get('app.js')+'\n({validateVault,captureEditor,seed(v,date){vault=v;selectedDate=date;unlocked=true;},})',
     {Date,Math,Number,String,Array,Object,Intl,TextEncoder,TextDecoder,
-     document:doc,setTimeout,clearTimeout});
+     QuietSpaces:routines,document:doc,setTimeout,clearTimeout});
   return {app,els};
 }
 const state=()=>{
