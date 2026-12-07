@@ -174,10 +174,20 @@
 .spaces-sick-check:has(input:checked){color:#3e6b4d;background:rgba(109,143,115,.08)}
 .spaces-sick-check:has(input:checked) .spaces-sick-check-icon{color:#507c5d}
 .spaces-sick-check:focus-within{outline:2px solid #689477;outline-offset:2px}
-.spaces-workout-override-container{margin:0 0 17px;padding:15px 18px}
-.spaces-workout-override-container .field-label{display:block;margin:0 0 8px}
-#spaces-workout-override{width:100%;max-width:360px;margin:0 0 8px}
-.spaces-workout-override-container .spaces-muted{margin:0;font-size:12px}
+.spaces-workout-override-container{margin:0 0 17px;padding:14px 17px}
+.spaces-workout-manage-actions,.spaces-workout-transfer-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.spaces-workout-manage-actions .btn,.spaces-workout-transfer-actions .btn{flex:1 1 140px}
+.spaces-workout-override-container .spaces-muted{margin:10px 0 0;font-size:12px;line-height:1.55}
+.spaces-workout-reset{padding:6px 0;margin-top:6px;border:0;background:transparent;color:#647a69;font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.spaces-workout-reset:hover{color:#325940}
+.spaces-workout-transfer-form{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.spaces-workout-transfer-form[hidden]{display:none}
+.spaces-workout-transfer-form h3{margin:0 0 9px;font-size:16px}
+.spaces-workout-transfer-form .field-label{display:block;margin:12px 0 7px}
+.spaces-workout-transfer-form .text-input{max-width:340px;width:100%}
+#spaces-workout-transfer-preview{min-height:20px;margin:12px 0;color:#64756b}
+.spaces-workout-transfer-actions{margin-top:12px}
+@media(max-width:380px){.spaces-workout-override-container{padding:12px}.spaces-workout-transfer-actions .btn{flex-basis:100%}}
 
 /* Five recognizable, small calendar symbols; preserve all five when space is narrow. */
 .spaces-calendar-day{min-height:101px;gap:4px}
