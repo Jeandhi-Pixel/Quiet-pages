@@ -38,7 +38,7 @@ test('Memory schedules one hour, precise future date and recurring local daily t
   ];
   const result=Memory.build(items,now);
   assert.equal(result.length,3);
-  assert.deepEqual(result.map(x=>x.id),[1200000031,1200000032,1200000033]);
+  assert.deepEqual(Array.from(result,x=>x.id),[1200000031,1200000032,1200000033]);
   assert.equal(result[0].title,'My notification');
   assert.equal(result[0].body,'Take the document.');
   assert.equal(result[0].isExactNotification,false);
