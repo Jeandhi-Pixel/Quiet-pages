@@ -14,7 +14,8 @@
     "android:open": "npx cap open android",
     "test:notifications": "node --test tests/notifications.test.mjs",
     "test:progress": "node --test tests/progress.test.mjs",
-    "test:sick-days": "node --test tests/sick-days.test.mjs"
+    "test:sick-days": "node --test tests/sick-days.test.mjs",
+    "test:memory-golden": "node --test tests/memory-golden.test.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.0.0",
