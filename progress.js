@@ -29,6 +29,7 @@ const QuietProgress = (() => {
   function day(vault,key) {
     const entry=vault?.entries?.[key];
     const journal=!!entry && (!!entry.title?.trim() || !!entry.body?.trim() || !!entry.mood);
+    const sick=entry?.sick===true;
     let exercise=0,skincare=0;
     const log=vault?.routines?.log || {};
     const prefix=key+'|';
@@ -39,11 +40,11 @@ const QuietProgress = (() => {
     }
     const value=vault?.routines?.meditations?.[key];
     const meditation=Number.isInteger(value)&&value>0?value:0;
-    return {journal,exercise,skincare,meditation,active:journal||exercise>0||skincare>0||meditation>0};
+    return {journal,exercise,skincare,meditation,sick,active:journal||exercise>0||skincare>0||meditation>0};
   }
   function monthStats(vault,y,m){
     const count=new Date(y,m+1,0).getDate();
-    const sums={active:0,journal:0,exercise:0,skincare:0,meditation:0,minutes:0};
+    const sums={active:0,journal:0,exercise:0,skincare:0,meditation:0,sick:0,minutes:0};
     for(let i=1;i<=count;i++){
       const d=day(vault,keyOf(new Date(y,m,i)));
       if(d.active)sums.active++;
@@ -51,12 +52,23 @@ const QuietProgress = (() => {
       if(d.exercise)sums.exercise++;
       if(d.skincare)sums.skincare++;
       if(d.meditation){sums.meditation++;sums.minutes+=d.meditation;}
+      if(d.sick)sums.sick++;
     }
     return sums;
   }
   const kinds=[
-    ['journal','Journal'],['exercise','Exercise'],['skincare','Skincare'],['meditation','Meditation']
+    ['journal','Journal','📖'],
+    ['exercise','Exercise','💪'],
+    ['skincare','Skincare','🧴'],
+    ['meditation','Meditation','🪷'],
+    ['sick','Sick day','🤢']
   ];
+  function iconFor(kind){
+    const symbol=kinds.find(([id])=>id===kind)?.[2]||'';
+    const icon=node('span','spaces-calendar-icon is-'+kind,symbol);
+    icon.setAttribute('aria-hidden','true');
+    return icon;
+  }
   function renderDayDetails() {
     const v=state(),root=$('spaces-progress-details');
     if(!v||!root)return;
@@ -67,12 +79,12 @@ const QuietProgress = (() => {
       ['journal','Journal',d.journal?'Entry recorded':'No entry recorded'],
       ['exercise','Exercise',d.exercise?d.exercise+' exercises marked done':'No exercises marked done'],
       ['skincare','Skincare',d.skincare?d.skincare+' applications marked done':'No applications marked done'],
-      ['meditation','Meditation',d.meditation?d.meditation+' minutes logged':'No meditation logged']
+      ['meditation','Meditation',d.meditation?d.meditation+' minutes logged':'No meditation logged'],
+      ['sick','Sick day',d.sick?'Rest day recorded · All routines optional':'Not marked sick']
     ];
     labels.forEach(([name,label,value])=>{
       const line=node('div','spaces-progress-detail');
-      const mark=node('span','spaces-progress-detail-dot is-'+name);
-      mark.setAttribute('aria-hidden','true');
+      const mark=iconFor(name);
       const copy=node('div','spaces-progress-detail-copy');
       copy.append(node('strong','',label),node('span','',value));
       line.append(mark,copy);
@@ -103,14 +115,14 @@ const QuietProgress = (() => {
       if(date===today)btn.classList.add('is-today');
       if(date===selected)btn.classList.add('is-selected');
       btn.setAttribute('aria-pressed',String(date===selected));
-      const active=kinds.filter(([name])=>name==='journal'?flags.journal:flags[name]>0)
+      const active=kinds.filter(([name])=>name==='journal'?flags.journal:name==='sick'?flags.sick:flags[name]>0)
         .map(([,label])=>label);
       btn.setAttribute('aria-label',readable(date)+': '+(active.length?active.join(', '):'No activities logged'));
       btn.append(node('span','spaces-calendar-number',n));
-      const dots=node('span','spaces-calendar-dots');
+      const dots=node('span','spaces-calendar-icons');
       dots.setAttribute('aria-hidden','true');
-      for(const [kind] of kinds)if(kind==='journal'?flags.journal:flags[kind]>0)
-        dots.append(node('i','spaces-calendar-dot is-'+kind));
+      for(const [kind] of kinds)if(kind==='journal'?flags.journal:kind==='sick'?flags.sick:flags[kind]>0)
+        dots.append(iconFor(kind));
       btn.append(dots);
       root.append(btn);
     }
@@ -120,6 +132,7 @@ const QuietProgress = (() => {
     $('spaces-progress-exercise-days').textContent=stats.exercise;
     $('spaces-progress-care-days').textContent=stats.skincare;
     $('spaces-progress-meditation-days').textContent=stats.meditation;
+    $('spaces-progress-sick-days').textContent=stats.sick;
     $('spaces-progress-minutes').textContent=stats.minutes+' min';
     renderDayDetails();
   }
@@ -205,6 +218,7 @@ const QuietProgress = (() => {
       if(!button||!validDay(button.dataset.calendarDate))return;
       selected=button.dataset.calendarDate;renderCalendar();
     });
+    $('spaces-progress-journal').addEventListener('click',()=>ctx.goJournal(selected));
     $('spaces-progress-meditate').addEventListener('click',()=>{
       showMeditationDay(selected);
       ctx.goTab('meditation');
