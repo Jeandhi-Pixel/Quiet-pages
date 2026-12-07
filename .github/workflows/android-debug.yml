@@ -53,6 +53,8 @@ jobs:
         run: npm run test:notifications
       - name: Run progress and meditation regression tests
         run: npm run test:progress
+      - name: Run sick day and workout override regression tests
+        run: npm run test:sick-days
       - name: Generate Android project and stage app
         run: npm run android:init
       - name: Verify staged OTA assets
@@ -74,11 +76,11 @@ jobs:
       - name: Smoke-test self-hosted OTA ZIP packaging
         run: |
           npm run build:android-web
-          node scripts/release-ota.mjs prepare 0.2.3
-          npx --yes @capgo/cli@latest bundle zip io.github.jeandhipixel.quietspaces --path ./www --bundle 0.2.3 --name quiet-spaces-v0.2.3.zip --json
-          test -s quiet-spaces-v0.2.3.zip
-          node scripts/release-ota.mjs finalize 0.2.3 quiet-spaces-v0.2.3.zip
-          node -e "const m=require('./ota/latest.json');if(m.version!=='0.2.3'||!m.checksum||m.checksum.length!==64)process.exit(1)"
+          node scripts/release-ota.mjs prepare 0.2.4
+          npx --yes @capgo/cli@latest bundle zip io.github.jeandhipixel.quietspaces --path ./www --bundle 0.2.4 --name quiet-spaces-v0.2.4.zip --json
+          test -s quiet-spaces-v0.2.4.zip
+          node scripts/release-ota.mjs finalize 0.2.4 quiet-spaces-v0.2.4.zip
+          node -e "const m=require('./ota/latest.json');if(m.version!=='0.2.4'||!m.checksum||m.checksum.length!==64)process.exit(1)"
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
