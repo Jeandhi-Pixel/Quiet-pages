@@ -8,6 +8,7 @@ const get=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const routines=vm.runInNewContext(get('spaces.js')+'\nQuietSpaces;', {Date,Math,Number,String,Array,Object});
 const progress=vm.runInNewContext(get('progress.js')+'\nQuietProgress;', {Date,Math,Number,String,Array,Object,Intl});
 const notifications=vm.runInNewContext(get('notifications.js')+'\nQuietNotifications;', {Date,Math,Number,String,Array,Object});
+const memory=vm.runInNewContext(get('memory.js')+'\nQuietMemory;', {Date,Math,Number,String,Array,Object});
 
 function appForEditor(){
   const els={
@@ -25,7 +26,7 @@ function appForEditor(){
   };
   const app=vm.runInNewContext(get('app.js')+'\n({validateVault,captureEditor,seed(v,date){vault=v;selectedDate=date;unlocked=true;},})',
     {Date,Math,Number,String,Array,Object,Intl,TextEncoder,TextDecoder,
-     QuietSpaces:routines,document:doc,setTimeout,clearTimeout});
+     QuietSpaces:routines,QuietMemory:memory,document:doc,setTimeout,clearTimeout});
   return {app,els};
 }
 const state=()=>{
