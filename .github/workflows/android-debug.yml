@@ -55,6 +55,8 @@ jobs:
         run: npm run test:progress
       - name: Run sick day and workout override regression tests
         run: npm run test:sick-days
+      - name: Run workout Move/Add interaction tests
+        run: node --test tests/workout-transfer.test.mjs
       - name: Generate Android project and stage app
         run: npm run android:init
       - name: Verify staged OTA assets
