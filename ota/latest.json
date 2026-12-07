@@ -1,7 +1,7 @@
 {
-  "version": "0.2.4",
+  "version": "0.2.5",
   "nativeRevision": 1,
-  "url": "https://raw.githubusercontent.com/Jeandhi-Pixel/Quiet-pages/main/ota/releases/quiet-spaces-v0.2.4.zip",
-  "checksum": "fd0c5f6c63cd6625ab68cf39474587553f6b6152bdd472f5e8c2b3cea2a42c3e",
-  "notes": "Journal sick-day flag, optional routines and workout shifts, plus emoji activity icons in Progress."
+  "url": "https://raw.githubusercontent.com/Jeandhi-Pixel/Quiet-pages/main/ota/releases/quiet-spaces-v0.2.5.zip",
+  "checksum": "a3d8b356a2c9adf53066ef8aa3e073f4b4a7a0c675876dd590d27105509817ec",
+  "notes": "Compact Sick day checkbox with line icon, plus easy Move/Add workout actions by date."
 }
