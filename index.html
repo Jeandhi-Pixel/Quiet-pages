@@ -19,6 +19,7 @@
   <script defer src="./exercise-guide.js"></script>
   <script defer src="./spaces.js"></script>
   <script defer src="./progress.js"></script>
+  <script defer src="./memory.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -112,6 +113,11 @@
           <span class="spaces-category-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="16" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 3v4M16.5 3v4M3.5 10h17M8 14h2m4 0h2m-8 4h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
           <span class="spaces-category-title">Progress</span>
           <span class="spaces-category-desc">Your calendar</span>
+        </button>
+        <button type="button" class="spaces-category spaces-category-memory" data-category="memory" aria-pressed="false">
+          <span class="spaces-category-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M10 8h5M10 12h5M10 16h3M6 7H4m2 6H4m2 6H4"/></svg></span>
+          <span class="spaces-category-title">Memory</span>
+          <span class="spaces-category-desc">Remember anything</span>
         </button>
       </nav>
       <nav id="spaces-journal-nav" class="tabbar spaces-subnav" aria-label="Journal pages">
@@ -326,7 +332,7 @@
       </section>
       <section id="view-progress" class="view" aria-label="Monthly activity calendar" hidden>
         <div class="section-head"><div><p class="card-kicker">YOUR JOURNEY</p><h2>Little moments add up.</h2></div></div>
-        <p class="spaces-muted">See which days you recorded a journal entry, completed an exercise or skincare application, or meditated. Colored dots mark activity, not a score or obligation.</p>
+        <p class="spaces-muted">See which days you recorded a journal entry, completed an exercise or skincare application, or meditated. Small symbols mark activity; a gold day shows you completed your planned self-care, journaling, and meditation.</p>
         <div class="spaces-panel spaces-progress-panel">
           <div class="spaces-calendar-header">
             <button id="spaces-calendar-prev" class="spaces-calendar-nav" type="button" aria-label="Previous month">‹</button>
@@ -335,11 +341,12 @@
           </div>
           <div id="spaces-calendar-grid" class="spaces-calendar-grid" aria-label="Activity calendar"></div>
           <div class="spaces-calendar-legend" aria-label="Activity types">
-            <span><span class="spaces-calendar-icon is-journal" aria-hidden="true">📖</span> Journal</span>
-            <span><span class="spaces-calendar-icon is-exercise" aria-hidden="true">💪</span> Exercise</span>
-            <span><span class="spaces-calendar-icon is-skincare" aria-hidden="true">🧴</span> Skincare</span>
-            <span><span class="spaces-calendar-icon is-meditation" aria-hidden="true">🪷</span> Meditation</span>
-            <span><span class="spaces-calendar-icon is-sick" aria-hidden="true">🤢</span> Sick day</span>
+            <span><span class="spaces-calendar-icon is-journal" aria-hidden="true"><span class="spaces-calendar-glyph">📖</span></span> Journal</span>
+            <span><span class="spaces-calendar-icon is-exercise" aria-hidden="true"><span class="spaces-calendar-glyph">💪</span></span> Exercise</span>
+            <span><span class="spaces-calendar-icon is-skincare" aria-hidden="true"><span class="spaces-calendar-glyph">🧴</span></span> Skincare</span>
+            <span><span class="spaces-calendar-icon is-meditation" aria-hidden="true"><span class="spaces-calendar-glyph">🪷</span></span> Meditation</span>
+            <span><span class="spaces-calendar-icon is-sick" aria-hidden="true"><span class="spaces-calendar-glyph">🤢</span></span> Sick day</span>
+            <span><span class="spaces-calendar-icon is-golden-icon" aria-hidden="true">★</span> Golden day</span>
           </div>
           <div class="spaces-progress-footer">
             <p class="spaces-muted">Tap any date to see what you logged.</p>
@@ -350,6 +357,7 @@
           <h3>This month's activity</h3>
           <div class="spaces-progress-stats">
             <div><strong id="spaces-progress-active-days">0</strong><span>Active days</span></div>
+            <div class="spaces-progress-golden-stat"><strong id="spaces-progress-golden-days">0</strong><span>Golden days ★</span></div>
             <div><strong id="spaces-progress-journal-days">0</strong><span>Journal days</span></div>
             <div><strong id="spaces-progress-exercise-days">0</strong><span>Exercise days</span></div>
             <div><strong id="spaces-progress-care-days">0</strong><span>Skincare days</span></div>
@@ -360,12 +368,81 @@
         </div>
         <div class="spaces-panel">
           <h3 id="spaces-progress-selected">Selected day</h3>
+          <p id="spaces-progress-full-day" class="spaces-golden-note" role="status" aria-live="polite" hidden></p>
           <div id="spaces-progress-details" class="spaces-progress-details"></div>
           <div class="spaces-progress-day-actions">
             <button id="spaces-progress-journal" class="btn btn-outline" type="button">Edit journal / sick status</button>
             <button id="spaces-progress-meditate" class="btn btn-outline" type="button">Log meditation for this day</button>
           </div>
         </div>
+      </section>
+      <section id="view-memory" class="view" aria-label="Memory notes and reminders" hidden>
+        <div class="section-head"><div><p class="card-kicker">KEEP WHAT MATTERS</p><h2>A place to remember.</h2></div></div>
+        <p class="spaces-muted">A lasting home for tasks, notes and small things worth remembering. Memories aren't tied to the calendar or your daily progress.</p>
+        <div class="spaces-panel spaces-memory-panel">
+          <div class="spaces-memory-toolbar">
+            <button type="button" class="btn btn-primary" id="spaces-memory-add">Add to Memory</button>
+            <span id="spaces-memory-count" class="spaces-muted">0 items</span>
+          </div>
+          <div class="spaces-memory-filters">
+            <label class="field-label" for="spaces-memory-search">Search</label>
+            <input id="spaces-memory-search" class="text-input" type="search" placeholder="Find a task or note…" maxlength="160">
+            <label class="field-label" for="spaces-memory-filter">Show</label>
+            <select id="spaces-memory-filter" class="text-input">
+              <option value="all">Everything</option>
+              <option value="tasks">Active tasks</option>
+              <option value="notes">Notes</option>
+              <option value="done">Completed tasks</option>
+            </select>
+          </div>
+          <p id="spaces-memory-notification-status" class="spaces-muted" role="status" aria-live="polite">Your memories stay on this device.</p>
+        </div>
+        <div class="spaces-panel spaces-memory-editor" id="spaces-memory-editor" hidden>
+          <h3 id="spaces-memory-editor-title">Add to Memory</h3>
+          <form id="spaces-memory-form">
+            <label class="field-label" for="spaces-memory-type">What is it?</label>
+            <select id="spaces-memory-type" class="text-input">
+              <option value="task">A task I can complete</option>
+              <option value="note">A note or piece of information</option>
+            </select>
+            <label class="field-label" for="spaces-memory-title">Title</label>
+            <input type="text" id="spaces-memory-title" class="text-input" maxlength="160" placeholder="Something to remember…" required>
+            <label class="field-label" for="spaces-memory-details">Additional details (optional)</label>
+            <textarea id="spaces-memory-details" class="text-input" rows="3" maxlength="5000" placeholder="Anything you want to keep here…"></textarea>
+            <div class="spaces-memory-reminder-editor">
+              <h3>Notification (optional)</h3>
+              <label class="field-label" for="spaces-memory-reminder">When should Quiet Spaces remind you?</label>
+              <select id="spaces-memory-reminder" class="text-input">
+                <option value="none">No notification</option>
+                <option value="hour">In one hour</option>
+                <option value="once">At a specific date and time</option>
+                <option value="daily">Every day at a chosen time</option>
+              </select>
+              <div id="spaces-memory-reminder-fields" hidden>
+                <p class="spaces-muted" id="spaces-memory-hour-hint" hidden>The one-hour countdown begins when you save this item.</p>
+                <div id="spaces-memory-when" hidden>
+                  <label class="field-label" for="spaces-memory-datetime">Date and time</label>
+                  <input id="spaces-memory-datetime" class="text-input" type="datetime-local">
+                </div>
+                <div id="spaces-memory-daily" hidden>
+                  <label class="field-label" for="spaces-memory-daily-time">Daily reminder time</label>
+                  <input id="spaces-memory-daily-time" class="text-input" type="time" value="09:00">
+                </div>
+                <label class="field-label" for="spaces-memory-notification-title">Notification title (optional)</label>
+                <input id="spaces-memory-notification-title" class="text-input" maxlength="100" placeholder="Quiet Spaces" value="Quiet Spaces">
+                <label class="field-label" for="spaces-memory-notification-message">Notification message (optional)</label>
+                <textarea id="spaces-memory-notification-message" class="text-input" rows="2" maxlength="280" placeholder="Write exactly what you want to see on your phone…"></textarea>
+                <p class="spaces-muted spaces-memory-privacy-note">Your chosen notification title and message may be visible on your phone's lock screen. Android can delay reminders to conserve battery.</p>
+              </div>
+            </div>
+            <p id="spaces-memory-editor-status" class="spaces-muted" role="status" aria-live="polite"></p>
+            <div class="spaces-memory-editor-actions">
+              <button type="submit" class="btn btn-primary">Save memory</button>
+              <button id="spaces-memory-editor-cancel" type="button" class="btn btn-outline">Cancel</button>
+            </div>
+          </form>
+        </div>
+        <div id="spaces-memory-list" class="spaces-memory-list" aria-label="Saved memories"></div>
       </section>
       <section id="view-routines-settings" class="view" aria-label="Routine settings" hidden>
         <div class="section-head"><div><p class="card-kicker">PERSONALIZE</p><h2>Your routines, your rhythm.</h2></div></div>

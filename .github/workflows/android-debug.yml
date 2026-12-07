@@ -15,6 +15,7 @@ on:
       - 'ota/**'
       - 'spaces.js'
       - 'progress.js'
+      - 'memory.js'
       - 'exercise-guide.js'
       - 'db.js'
       - '*.css'
@@ -47,6 +48,7 @@ jobs:
           node --check ota.js
           node --check notifications.js
           node --check progress.js
+          node --check memory.js
           node --check scripts/build-android-web.mjs
           node --check scripts/release-ota.mjs
       - name: Run local reminder scheduler unit tests
@@ -57,6 +59,8 @@ jobs:
         run: npm run test:sick-days
       - name: Run workout Move/Add interaction tests
         run: node --test tests/workout-transfer.test.mjs
+      - name: Test Memory and golden-day rules
+        run: npm run test:memory-golden
       - name: Generate Android project and stage app
         run: npm run android:init
       - name: Verify staged OTA assets
@@ -64,6 +68,7 @@ jobs:
           test -s www/ota.js
           test -s www/notifications.js
           test -s www/progress.js
+          test -s www/memory.js
           test -s www/app-version.js
           grep -q 'native-env.js' www/index.html
           grep -q 'CapacitorUpdater' capacitor.config.json
@@ -78,11 +83,11 @@ jobs:
       - name: Smoke-test self-hosted OTA ZIP packaging
         run: |
           npm run build:android-web
-          node scripts/release-ota.mjs prepare 0.2.5
-          npx --yes @capgo/cli@latest bundle zip io.github.jeandhipixel.quietspaces --path ./www --bundle 0.2.5 --name quiet-spaces-v0.2.5.zip --json
-          test -s quiet-spaces-v0.2.5.zip
-          node scripts/release-ota.mjs finalize 0.2.5 quiet-spaces-v0.2.5.zip
-          node -e "const m=require('./ota/latest.json');if(m.version!=='0.2.5'||!m.checksum||m.checksum.length!==64)process.exit(1)"
+          node scripts/release-ota.mjs prepare 0.2.6
+          npx --yes @capgo/cli@latest bundle zip io.github.jeandhipixel.quietspaces --path ./www --bundle 0.2.6 --name quiet-spaces-v0.2.6.zip --json
+          test -s quiet-spaces-v0.2.6.zip
+          node scripts/release-ota.mjs finalize 0.2.6 quiet-spaces-v0.2.6.zip
+          node -e "const m=require('./ota/latest.json');if(m.version!=='0.2.6'||!m.checksum||m.checksum.length!==64)process.exit(1)"
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:

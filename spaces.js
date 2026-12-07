@@ -147,18 +147,34 @@ const QuietSpaces = (() => {
        ['Dead bugs','2 × 8–10 / side','Maintain a steady torso and exhale.']],
     yoga:[['Gentle yoga','15 minutes','Follow comfortable, unforced movements.']]
   };
+  function workoutKind(routines,date,sick=false){
+    if(sick)return 'sick';
+    const d=weekDay(date),p=routines.plan;
+    const manual=routines.workoutOverrides?.[date];
+    if(['a','b','yoga','rest'].includes(manual))return manual;
+    if(d===p.strengthA)return 'a';
+    if(d===p.strengthB)return 'b';
+    if(p.yoga.includes(d))return 'yoga';
+    return 'rest';
+  }
   function workoutFor(date,ignoreSick=false){
-    if(!ignoreSick && ctx?.isSick?.(date))return {id:'sick',title:'Sick day · Rest & recover',minutes:'No workout scheduled',moves:[]};
-    const d=weekDay(date),p=state().plan;
-    const manual=state().workoutOverrides?.[date];
-    if(manual==='a')return {id:'a',title:'Strength A',minutes:'25–30 min',moves:moves.a};
-    if(manual==='b')return {id:'b',title:'Strength B',minutes:'25–30 min',moves:moves.b};
-    if(manual==='yoga')return {id:'yoga',title:'Yoga',minutes:'15 min',moves:moves.yoga};
-    if(manual==='rest')return {id:'rest',title:'Rest day',minutes:'Optional',moves:[]};
-    if(d===p.strengthA)return {id:'a',title:'Strength A',minutes:'25–30 min',moves:moves.a};
-    if(d===p.strengthB)return {id:'b',title:'Strength B',minutes:'25–30 min',moves:moves.b};
-    if(p.yoga.includes(d))return {id:'yoga',title:'Yoga',minutes:'15 min',moves:moves.yoga};
-    return {id:'rest',title:d===3?'Active recovery':'Rest day',minutes:'Optional',moves:[]};
+    const kind=workoutKind(state(),date,!ignoreSick && ctx?.isSick?.(date)===true);
+    if(kind==='sick')return {id:'sick',title:'Sick day · Rest & recover',minutes:'No workout scheduled',moves:[]};
+    if(kind==='a')return {id:'a',title:'Strength A',minutes:'25–30 min',moves:moves.a};
+    if(kind==='b')return {id:'b',title:'Strength B',minutes:'25–30 min',moves:moves.b};
+    if(kind==='yoga')return {id:'yoga',title:'Yoga',minutes:'15 min',moves:moves.yoga};
+    return {id:'rest',title:weekDay(date)===3?'Active recovery':'Rest day',minutes:'Optional',moves:[]};
+  }
+  function dayRequirements(routines,date,sick=false){
+    if(!routines||!validDay(date))return {skincareKeys:[],workoutKeys:[],workout:'rest'};
+    if(sick)return {skincareKeys:[],workoutKeys:[],workout:'sick'};
+    const skincareKeys=(routines.products||[]).flatMap(p=>{
+      if(!due(p,date))return [];
+      return p.slots.map(slot=>date+'|'+p.id+'|'+slot);
+    });
+    const workout=workoutKind(routines,date,false);
+    const workoutKeys=(moves[workout]||[]).map((_,i)=>date+'|workout-'+workout+'-'+i+'|session');
+    return {skincareKeys,workoutKeys,workout};
   }
   function exerciseRows(root,date,short=false){
     root.replaceChildren();
@@ -468,5 +484,5 @@ const QuietSpaces = (() => {
     });
   }
   function unlocked(){selected=today();if(ctx&&state()){renderPreferences();renderAll();}}
-  return {initial,normalize,bind,render,unlocked};
+  return {initial,normalize,bind,render,unlocked,dayRequirements};
 })();
