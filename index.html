@@ -208,16 +208,32 @@
       <section id="view-exercise" class="view" aria-label="Exercise plan" hidden>
         <div class="section-head"><div><p class="card-kicker">WEEKLY CURVES</p><h2>Movement at your pace.</h2></div></div>
         <p class="spaces-muted">Two strength days and two yoga sessions per week. Check off exercises individually; your history is encrypted.</p>
-        <div id="spaces-workout-override-container" class="spaces-panel spaces-workout-override-container">
-          <label class="field-label" for="spaces-workout-override">Workout for this date</label>
-          <select id="spaces-workout-override" class="text-input">
-            <option value="default">Use normal weekly plan</option>
-            <option value="a">Strength A</option>
-            <option value="b">Strength B</option>
-            <option value="yoga">Yoga</option>
-            <option value="rest">Rest / recovery day</option>
-          </select>
-          <p class="spaces-muted">Move a session to another date without changing your usual weekly schedule. Sick days automatically have no workout.</p>
+        <div class="spaces-panel spaces-workout-override-container">
+          <div class="spaces-workout-manage-actions">
+            <button id="spaces-workout-move" class="btn btn-primary" type="button">Move this workout</button>
+            <button id="spaces-workout-add" class="btn btn-outline" type="button">Add a workout</button>
+          </div>
+          <p class="spaces-muted" id="spaces-workout-date-summary">Choose a date above to manage its workout.</p>
+          <button id="spaces-workout-reset" class="spaces-workout-reset" type="button" hidden>Restore usual schedule for this day</button>
+          <form id="spaces-workout-transfer-form" class="spaces-workout-transfer-form" hidden>
+            <h3 id="spaces-workout-transfer-heading">Move workout</h3>
+            <p id="spaces-workout-source" class="spaces-muted"></p>
+            <label class="field-label" for="spaces-workout-target">Destination date</label>
+            <input id="spaces-workout-target" class="text-input" type="date" required>
+            <div id="spaces-workout-kind-row">
+              <label class="field-label" for="spaces-workout-kind">Workout to add</label>
+              <select id="spaces-workout-kind" class="text-input">
+                <option value="a">Strength A</option>
+                <option value="b">Strength B</option>
+                <option value="yoga">Yoga</option>
+              </select>
+            </div>
+            <p id="spaces-workout-transfer-preview" class="spaces-muted" role="status" aria-live="polite"></p>
+            <div class="spaces-workout-transfer-actions">
+              <button id="spaces-workout-confirm" class="btn btn-primary" type="submit">Save workout</button>
+              <button id="spaces-workout-cancel" class="btn btn-outline" type="button">Cancel</button>
+            </div>
+          </form>
         </div>
         <div id="spaces-exercise-content" class="spaces-content"></div>
       </section>
