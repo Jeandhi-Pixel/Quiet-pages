@@ -57,8 +57,14 @@ const QuietNotifications = (() => {
     }
     return false;
   }
-  function workoutFor(plan,weekday) {
+  function workoutFor(state,key,weekday) {
+    const plan=state.plan;
     if (!plan) return null;
+    const override=state.workoutOverrides?.[key];
+    if(override==='rest')return null;
+    if(override==='a')return {name:'Strength A',key:'a',moves:4};
+    if(override==='b')return {name:'Strength B',key:'b',moves:4};
+    if(override==='yoga')return {name:'Yoga',key:'yoga',moves:1};
     if (weekday===plan.strengthA) return {name:'Strength A',key:'a',moves:4};
     if (weekday===plan.strengthB) return {name:'Strength B',key:'b',moves:4};
     if (Array.isArray(plan.yoga)&&plan.yoga.includes(weekday))
@@ -88,7 +94,7 @@ const QuietNotifications = (() => {
       extra:{quietSpacesReminder:true} // no private metadata
     };
   }
-  function build(state, now = new Date()) {
+  function build(state, now = new Date(), journalEntries = ctx?.getEntries?.() || {}) {
     if (!state?.settings?.notificationsEnabled) return [];
     const result = [];
     const logs=state.log||{};
@@ -97,6 +103,8 @@ const QuietNotifications = (() => {
       // Noon anchors avoid midnight DST edge cases.
       const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset,12);
       const key=dayKey(date),weekday=date.getDay();
+      // A marked sick day means rest, without care or workout reminders.
+      if(journalEntries?.[key]?.sick===true)continue;
       for(const slot of ['am','pm']){
         const due=products.some(p=>p.slots?.includes(slot) &&
           productDue(p,key,weekday) &&
@@ -106,7 +114,7 @@ const QuietNotifications = (() => {
         const at=new Date(date.getFullYear(),date.getMonth(),date.getDate(),hour,minute);
         if(at.getTime()>now.getTime()+1500)result.push(notification(state,key,slot,at));
       }
-      const workout=workoutFor(state.plan,weekday);
+      const workout=workoutFor(state,key,weekday);
       if(workout&&!allWorkoutDone(logs,key,workout)){
         const [hour,minute]=parseTime(state.settings.workoutTime,'18:00');
         const at=new Date(date.getFullYear(),date.getMonth(),date.getDate(),hour,minute);

@@ -96,7 +96,7 @@ function validateVault(v) {
         localDateKey(dateFromKey(date)) !== date || !e || typeof e !== 'object' ||
         typeof e.title !== 'string' || typeof e.body !== 'string' ||
         (e.mood !== null && e.mood !== undefined && !Object.hasOwn(moods, e.mood))) throw new Error('Invalid journal entry in backup.');
-    clean[date] = {title:e.title.slice(0,160), body:e.body, mood:e.mood ?? null};
+    clean[date] = {title:e.title.slice(0,160), body:e.body, mood:e.mood ?? null, sick:e.sick===true};
   }
   return {version:1,entries:clean,routines:QuietSpaces.normalize(v.routines)};
 }
@@ -191,6 +191,7 @@ function loadEditor() {
   $('entry-title').value = entry?.title || '';
   $('entry-body').value = entry?.body || '';
   updateMood(entry?.mood || null);
+  $('entry-sick').checked=entry?.sick===true;
   updateWordCount();
   $('delete-entry').hidden = !entry;
   setSaveState('All changes saved');
@@ -205,8 +206,9 @@ function captureEditor() {
   const title = $('entry-title').value.trim();
   const body = $('entry-body').value;
   const mood = selectedMood();
-  if (!title && !body.trim() && !mood) delete vault.entries[selectedDate];
-  else vault.entries[selectedDate] = {title,body,mood};
+  const sick = $('entry-sick').checked;
+  if (!title && !body.trim() && !mood && !sick) delete vault.entries[selectedDate];
+  else vault.entries[selectedDate] = {title,body,mood,sick};
   $('delete-entry').hidden = !vault.entries[selectedDate];
   updateCount();
 }
@@ -317,7 +319,7 @@ function renderHistory() {
   const root = $('history-list'); root.replaceChildren();
   const query = $('search-input').value.trim().toLocaleLowerCase();
   const entries = Object.entries(vault.entries).sort((a,b)=>b[0].localeCompare(a[0]));
-  const filtered = entries.filter(([,e]) => !query || `${e.title} ${e.body} ${moods[e.mood] || ''}`.toLocaleLowerCase().includes(query));
+  const filtered = entries.filter(([,e]) => !query || `${e.title} ${e.body} ${moods[e.mood] || ''} ${e.sick?'sick illness rest':''}`.toLocaleLowerCase().includes(query));
   $('history-empty').hidden = filtered.length > 0;
   $('history-empty').querySelector('h3').textContent = query ? 'No matching entries' : 'Nothing here yet';
   $('history-empty').querySelector('p').textContent = query ? 'Try a different keyword.' : 'Your entries will appear here as you write.';
@@ -325,10 +327,10 @@ function renderHistory() {
     const btn = document.createElement('button'); btn.type='button'; btn.className='history-item';
     const top=document.createElement('div'); top.className='history-item-top';
     const date=document.createElement('span'); date.className='history-item-date'; date.textContent=formatDate(key,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
-    const mood=document.createElement('span'); mood.className='history-item-mood'; mood.textContent=entry.mood ? moods[entry.mood] : '';
+    const mood=document.createElement('span'); mood.className='history-item-mood'; mood.textContent=[entry.mood ? moods[entry.mood] : '',entry.sick?'🤢 Sick day':''].filter(Boolean).join(' · ');
     top.append(date,mood);
-    const h=document.createElement('h3'); h.textContent=entry.title || '(Untitled entry)';
-    const p=document.createElement('p'); p.textContent=entry.body.trim().replace(/\s+/g,' ') || 'Mood check-in';
+    const h=document.createElement('h3'); h.textContent=entry.title || (entry.sick?'Sick day':'(Untitled entry)');
+    const p=document.createElement('p'); p.textContent=entry.body.trim().replace(/\s+/g,' ') || (entry.sick?'Rest and recovery day':'Mood check-in');
     btn.append(top,h,p);
     btn.addEventListener('click',()=>{selectedDate=key;showTab('write');loadEditor();window.scrollTo({top:0,behavior:'smooth'});});
     root.append(btn);
@@ -544,7 +546,7 @@ async function restoreLocalSnapshot() {
     currentEncryptedEnvelope = record.envelope;
     vault = restored;
     selectedDate = localDateKey(new Date());
-    showTab('write'); loadEditor(); updateCount(); QuietSpaces.unlocked();
+    showTab('write'); loadEditor(); updateCount(); QuietSpaces.unlocked(); QuietProgress.unlocked(); QuietNotifications.onUnlocked();
     await refreshSnapshots();
     scheduleFolderBackup();
     showToast('Local restore point recovered.');
@@ -674,6 +676,11 @@ async function init() {
   $('gate-form').addEventListener('submit',gateSubmit);
   $('entry-title').addEventListener('input',scheduleSave);
   $('entry-body').addEventListener('input',scheduleSave);
+  $('entry-sick').addEventListener('change',()=>{
+    scheduleSave();
+    // Rebuild pending local reminders so sick days stay free of nudges.
+    QuietNotifications.refreshSoon();
+  });
   document.querySelectorAll('[data-mood]').forEach(btn=>btn.addEventListener('click',()=>{updateMood(selectedMood()===btn.dataset.mood ? null : btn.dataset.mood);scheduleSave();}));
   $('prev-day').addEventListener('click',()=>moveDate(-1));
   $('next-day').addEventListener('click',()=>moveDate(1));
@@ -691,12 +698,15 @@ async function init() {
   });
   $('search-input').addEventListener('input',renderHistory);
   QuietSpaces.bind({getState:() => vault?.routines,
+    isSick:date => vault?.entries?.[date]?.sick===true,
     save:() => queueSave(),toast:showToast,
     onRoutinesChanged:() => QuietNotifications.refreshSoon()});
   QuietNotifications.bind({getState:() => vault?.routines,
+    getEntries:() => vault?.entries,
     save:() => queueSave(),toast:showToast});
   QuietProgress.bind({getVault:() => unlocked ? vault : null,
-    save:() => queueSave(),toast:showToast,goTab:showTab});
+    save:() => queueSave(),toast:showToast,goTab:showTab,
+    goJournal:date=>{changeDate(date);showTab('write');}});
   $('lock-btn').addEventListener('click',lockJournal);
   $('delete-entry').addEventListener('click',async () => {
     if (!confirm('Delete this entry? You can recover a previous restore point if one exists.')) return;
@@ -705,7 +715,8 @@ async function init() {
       await flushEditor();
       await QuietDB.saveVault(currentEncryptedEnvelope, {forceSnapshot:true});
       $('entry-title').value='';$('entry-body').value='';updateMood(null);
-      scheduleSave();
+      $('entry-sick').checked=false;
+      scheduleSave();QuietNotifications.refreshSoon();
       showToast('Entry deleted. A recovery point was saved.');
     } catch (_) {showToast('Could not create a safety copy; entry was not deleted.');}
   });
