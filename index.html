@@ -315,10 +315,11 @@
           </div>
           <div id="spaces-calendar-grid" class="spaces-calendar-grid" aria-label="Activity calendar"></div>
           <div class="spaces-calendar-legend" aria-label="Activity types">
-            <span><i class="spaces-calendar-dot is-journal" aria-hidden="true"></i> Journal</span>
-            <span><i class="spaces-calendar-dot is-exercise" aria-hidden="true"></i> Exercise</span>
-            <span><i class="spaces-calendar-dot is-skincare" aria-hidden="true"></i> Skincare</span>
-            <span><i class="spaces-calendar-dot is-meditation" aria-hidden="true"></i> Meditation</span>
+            <span><span class="spaces-calendar-icon is-journal" aria-hidden="true">📖</span> Journal</span>
+            <span><span class="spaces-calendar-icon is-exercise" aria-hidden="true">💪</span> Exercise</span>
+            <span><span class="spaces-calendar-icon is-skincare" aria-hidden="true">🧴</span> Skincare</span>
+            <span><span class="spaces-calendar-icon is-meditation" aria-hidden="true">🪷</span> Meditation</span>
+            <span><span class="spaces-calendar-icon is-sick" aria-hidden="true">🤢</span> Sick day</span>
           </div>
           <div class="spaces-progress-footer">
             <p class="spaces-muted">Tap any date to see what you logged.</p>
@@ -333,13 +334,17 @@
             <div><strong id="spaces-progress-exercise-days">0</strong><span>Exercise days</span></div>
             <div><strong id="spaces-progress-care-days">0</strong><span>Skincare days</span></div>
             <div><strong id="spaces-progress-meditation-days">0</strong><span>Meditation days</span></div>
+            <div><strong id="spaces-progress-sick-days">0</strong><span>Sick days</span></div>
             <div><strong id="spaces-progress-minutes">0 min</strong><span>Meditated</span></div>
           </div>
         </div>
         <div class="spaces-panel">
           <h3 id="spaces-progress-selected">Selected day</h3>
           <div id="spaces-progress-details" class="spaces-progress-details"></div>
-          <button id="spaces-progress-meditate" class="btn btn-outline" type="button">Log meditation for this day</button>
+          <div class="spaces-progress-day-actions">
+            <button id="spaces-progress-journal" class="btn btn-outline" type="button">Edit journal / sick status</button>
+            <button id="spaces-progress-meditate" class="btn btn-outline" type="button">Log meditation for this day</button>
+          </div>
         </div>
       </section>
       <section id="view-routines-settings" class="view" aria-label="Routine settings" hidden>
