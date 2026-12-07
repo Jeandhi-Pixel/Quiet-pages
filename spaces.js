@@ -30,7 +30,7 @@ const QuietSpaces = (() => {
       product('actiiv-shampoo','Actiiv shampoo','hair',['pm'],'interval'),
       product('actiiv-conditioner','Actiiv conditioner','hair',['pm'],'interval')
     ],
-    log:{},meditations:{},settings:{am:'08:00',pm:'21:30',workoutTime:'18:00',discreet:true,notificationsEnabled:false},
+    log:{},meditations:{},workoutOverrides:{},settings:{am:'08:00',pm:'21:30',workoutTime:'18:00',discreet:true,notificationsEnabled:false},
     plan:{strengthA:1,strengthB:4,yoga:[2,6]}
   });
   const safeText = (v,n=180) => typeof v==='string' ? v.slice(0,n) : '';
@@ -71,10 +71,17 @@ const QuietSpaces = (() => {
           meditations[date]=minutes;
       }
     }
+    const workoutOverrides=Object.create(null);
+    if(raw.workoutOverrides && typeof raw.workoutOverrides==='object' && !Array.isArray(raw.workoutOverrides)){
+      for(const [date,kind] of Object.entries(raw.workoutOverrides).slice(-12000)){
+        if(validDay(date) && ['a','b','yoga','rest'].includes(kind))
+          workoutOverrides[date]=kind;
+      }
+    }
     const s=raw.settings&&typeof raw.settings==='object'?raw.settings:{};
     const p=raw.plan&&typeof raw.plan==='object'?raw.plan:{};
     const day=n=>Number.isInteger(n)&&n>=0&&n<=6;
-    return {version:1,products,log,meditations,
+    return {version:1,products,log,meditations,workoutOverrides,
       settings:{am:validTime(s.am)?s.am:'08:00',pm:validTime(s.pm)?s.pm:'21:30',
         workoutTime:validTime(s.workoutTime)?s.workoutTime:'18:00',
         discreet:s.discreet!==false,notificationsEnabled:s.notificationsEnabled===true},
@@ -94,7 +101,7 @@ const QuietSpaces = (() => {
   }
   const status=(key,date)=>{
     const s=state()?.log[key];
-    return s==='done'?'Done':s==='skipped'?'Skipped':date<today()?'Missed':'Pending';
+    return s==='done'?'Done':s==='skipped'?'Skipped':ctx?.isSick?.(date)?'Optional · Sick day':date<today()?'Missed':'Pending';
   };
   const node=(tag,cls,content)=>{
     const x=document.createElement(tag);if(cls)x.className=cls;
@@ -140,7 +147,13 @@ const QuietSpaces = (() => {
     yoga:[['Gentle yoga','15 minutes','Follow comfortable, unforced movements.']]
   };
   function workoutFor(date){
+    if(ctx?.isSick?.(date))return {id:'sick',title:'Sick day · Rest & recover',minutes:'No workout scheduled',moves:[]};
     const d=weekDay(date),p=state().plan;
+    const manual=state().workoutOverrides?.[date];
+    if(manual==='a')return {id:'a',title:'Strength A',minutes:'25–30 min',moves:moves.a};
+    if(manual==='b')return {id:'b',title:'Strength B',minutes:'25–30 min',moves:moves.b};
+    if(manual==='yoga')return {id:'yoga',title:'Yoga',minutes:'15 min',moves:moves.yoga};
+    if(manual==='rest')return {id:'rest',title:'Rest day',minutes:'Optional',moves:[]};
     if(d===p.strengthA)return {id:'a',title:'Strength A',minutes:'25–30 min',moves:moves.a};
     if(d===p.strengthB)return {id:'b',title:'Strength B',minutes:'25–30 min',moves:moves.b};
     if(p.yoga.includes(d))return {id:'yoga',title:'Yoga',minutes:'15 min',moves:moves.yoga};
@@ -153,7 +166,9 @@ const QuietSpaces = (() => {
     title.append(node('h3','',workout.title),node('span','spaces-meta',workout.minutes));
     root.append(title);
     if(!workout.moves.length){
-      root.append(node('p','spaces-muted','Recovery matters. A gentle walk is optional.'));
+      root.append(node('p','spaces-muted',workout.id==='sick' ?
+        'Rest is the plan for today. Your workout is removed from this date, and existing completed records stay saved.' :
+        'Recovery matters. A gentle walk is optional.'));
       return;
     }
     workout.moves.forEach((m,i)=>{
@@ -192,7 +207,9 @@ const QuietSpaces = (() => {
     const completed=scheduled.filter(item=>state().log[item.key]==='done').length;
     const summary=node('div','spaces-summary');
     summary.append(node('strong','',completed+' of '+scheduled.length+' applications completed'),
-      node('span','spaces-meta','Skin and haircare. One day at a time, no streak pressure.'));
+      node('span','spaces-meta',ctx?.isSick?.(selected)?
+        'Sick day: all skincare and haircare steps are optional. Rest is the priority.' :
+        'Skin and haircare. One day at a time, no streak pressure.'));
     root.append(summary);
     periodRows(root,selected,'am');periodRows(root,selected,'pm');
     const products=$('spaces-product-list');products.replaceChildren();
@@ -210,7 +227,11 @@ const QuietSpaces = (() => {
     if(!state().products.length)products.append(node('p','spaces-muted','No products yet. Add your first one.'));
   }
   function renderExercise(){
-    const root=$('spaces-exercise-content');root.replaceChildren();exerciseRows(root,selected);
+    const root=$('spaces-exercise-content');root.replaceChildren();
+    const sick=ctx?.isSick?.(selected)===true;
+    $('spaces-workout-override-container').hidden=sick;
+    $('spaces-workout-override').value=state().workoutOverrides?.[selected]||'default';
+    exerciseRows(root,selected);
   }
   function render(tab){
     if(!ctx||!state())return;
@@ -281,6 +302,18 @@ const QuietSpaces = (() => {
     $('spaces-date').value=selected;
     $('spaces-date').addEventListener('change',e=>{if(validDay(e.target.value)){selected=e.target.value;renderAll();}});
     $('spaces-today-button').addEventListener('click',()=>{selected=today();renderAll();});
+    $('spaces-workout-override').addEventListener('change',event=>{
+      if(ctx?.isSick?.(selected)){
+        ctx.toast('Workouts are paused on sick days. Choose another date to move a session.');
+        renderExercise();return;
+      }
+      const kind=event.target.value;
+      if(kind==='default')delete state().workoutOverrides[selected];
+      else if(['a','b','yoga','rest'].includes(kind))state().workoutOverrides[selected]=kind;
+      else {renderExercise();return;}
+      saveAndRefresh();
+      ctx.toast('Workout plan adjusted for this date only.');
+    });
     $('spaces-add-product').addEventListener('click',()=>showEditor(null));
     $('spaces-product-cancel').addEventListener('click',()=>{$('spaces-product-editor').hidden=true;editing=null;});
     $('spaces-product-frequency').addEventListener('change',frequencyVisibility);
