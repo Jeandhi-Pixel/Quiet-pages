@@ -98,7 +98,7 @@ function validateVault(v) {
         (e.mood !== null && e.mood !== undefined && !Object.hasOwn(moods, e.mood))) throw new Error('Invalid journal entry in backup.');
     clean[date] = {title:e.title.slice(0,160), body:e.body, mood:e.mood ?? null, sick:e.sick===true};
   }
-  return {version:1,entries:clean,routines:QuietSpaces.normalize(v.routines)};
+  return {version:1,entries:clean,routines:QuietSpaces.normalize(v.routines),memory:QuietMemory.normalize(v.memory)};
 }
 function rawEnvelope() {
   const raw = localStorage.getItem(VAULT_KEY);
@@ -148,7 +148,7 @@ async function gateSubmit(event) {
       if (password !== $('gate-confirm').value) throw new Error('The two passwords do not match.');
       const salt = randomBytes(16);
       const key = await deriveKey(password, salt, ITERATIONS);
-      const empty = {version:1,entries:Object.create(null),routines:QuietSpaces.initial()};
+      const empty = {version:1,entries:Object.create(null),routines:QuietSpaces.initial(),memory:QuietMemory.initial()};
       const envelope = await encryptPayload(empty, key, salt);
       await QuietDB.saveVault(envelope, {forceSnapshot:true});
       currentEncryptedEnvelope = envelope;
@@ -158,7 +158,7 @@ async function gateSubmit(event) {
     selectedDate = localDateKey(new Date());
     $('gate-password').value = ''; $('gate-confirm').value = '';
     $('gate').hidden = true; $('app').hidden = false;
-    showTab('write'); loadEditor(); updateCount(); updateTodayLabel(); QuietSpaces.unlocked(); QuietProgress.unlocked(); QuietNotifications.onUnlocked();
+    showTab('write'); loadEditor(); updateCount(); updateTodayLabel(); QuietSpaces.unlocked(); QuietProgress.unlocked(); QuietMemory.unlocked(); QuietNotifications.onUnlocked();
     requestPersistentStorage();
     await initializeBackupUI();
     if (migratedFromLegacy) {
@@ -262,7 +262,8 @@ function showTab(tab) {
     tab === 'selfcare' ? 'skincare' :
     tab === 'exercise' ? 'exercise' :
     tab === 'meditation' ? 'meditation' :
-    tab === 'progress' ? 'progress' : null;
+    tab === 'progress' ? 'progress' :
+    tab === 'memory' ? 'memory' : null;
   if (!area) return;
   if (currentTab === 'write' && tab !== 'write') flushEditor().catch(() => {});
   currentTab = tab;
@@ -287,6 +288,7 @@ function showTab(tab) {
     exercise:['A little movement','Your weekly exercise plan, one session at a time.'],
     meditation:['A quiet pause','Your meditation moments, at your own pace.'],
     progress:['Your little milestones','See how your personal routines come together.'],
+    memory:['Hold on to what matters','Notes, tasks and reminders for whenever you need them.'],
     settings:['Settings','Backups, privacy, reminders, and personal preferences.']
   }[area];
   const title = $('spaces-hero-title');
@@ -305,11 +307,12 @@ function showTab(tab) {
     if (active) btn.setAttribute('aria-current','page');
     else btn.removeAttribute('aria-current');
   });
-  for (const name of ['write','history','backup','exercise','selfcare','meditation','progress','routines-settings'])
+  for (const name of ['write','history','backup','exercise','selfcare','meditation','progress','memory','routines-settings'])
     $('view-'+name).hidden = name !== tab;
   if (tab === 'history') renderHistory();
   if (tab === 'selfcare' || tab === 'exercise') QuietSpaces.render(tab);
   if (tab === 'meditation' || tab === 'progress') QuietProgress.render(tab);
+  if (tab === 'memory') QuietMemory.render();
   if (tab === 'backup') {
     refreshSnapshots().catch(() => {});
     refreshFolderStatus().catch(() => {});
@@ -389,7 +392,7 @@ async function restoreBackup() {
     masterKey=key;saltBytes=unb64(pendingBackup.salt);vault=restored;
     selectedDate=localDateKey(new Date());
     pendingBackup=null;$('import-panel').hidden=true;
-    showTab('write');loadEditor();updateCount(); QuietSpaces.unlocked(); QuietProgress.unlocked(); QuietNotifications.onUnlocked();
+    showTab('write');loadEditor();updateCount(); QuietSpaces.unlocked(); QuietProgress.unlocked(); QuietMemory.unlocked(); QuietNotifications.onUnlocked();
     await refreshSnapshots();
     scheduleFolderBackup();
     showToast('Backup restored successfully.');
@@ -546,7 +549,7 @@ async function restoreLocalSnapshot() {
     currentEncryptedEnvelope = record.envelope;
     vault = restored;
     selectedDate = localDateKey(new Date());
-    showTab('write'); loadEditor(); updateCount(); QuietSpaces.unlocked(); QuietProgress.unlocked(); QuietNotifications.onUnlocked();
+    showTab('write'); loadEditor(); updateCount(); QuietSpaces.unlocked(); QuietProgress.unlocked(); QuietMemory.unlocked(); QuietNotifications.onUnlocked();
     await refreshSnapshots();
     scheduleFolderBackup();
     showToast('Local restore point recovered.');
@@ -691,7 +694,8 @@ async function init() {
     showTab(area === 'journal' ? lastJournalTab :
       area === 'skincare' ? 'selfcare' :
       area === 'meditation' ? 'meditation' :
-      area === 'progress' ? 'progress' : 'exercise');
+      area === 'progress' ? 'progress' :
+      area === 'memory' ? 'memory' : 'exercise');
   }));
   $('settings-btn').addEventListener('click',()=>{
     showTab(currentTab === 'backup' || currentTab === 'routines-settings' ? lastContentTab : lastSettingsTab);
@@ -703,6 +707,8 @@ async function init() {
     onRoutinesChanged:() => QuietNotifications.refreshSoon()});
   QuietNotifications.bind({getState:() => vault?.routines,
     getEntries:() => vault?.entries,
+    save:() => queueSave(),toast:showToast});
+  QuietMemory.bind({getVault:() => unlocked ? vault : null,
     save:() => queueSave(),toast:showToast});
   QuietProgress.bind({getVault:() => unlocked ? vault : null,
     save:() => queueSave(),toast:showToast,goTab:showTab,
