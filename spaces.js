@@ -90,6 +90,7 @@ const QuietSpaces = (() => {
     };
   }
   let ctx=null,selected=today(),editing=null;
+  let transferMode=null,transferSource=null,transferBusy=false;
   let expandedExerciseHelp=null;
   const state=()=>ctx?.getState();
   const save=()=>ctx?.save().catch(()=>ctx.toast('Could not save routine changes.'));
@@ -146,8 +147,8 @@ const QuietSpaces = (() => {
        ['Dead bugs','2 × 8–10 / side','Maintain a steady torso and exhale.']],
     yoga:[['Gentle yoga','15 minutes','Follow comfortable, unforced movements.']]
   };
-  function workoutFor(date){
-    if(ctx?.isSick?.(date))return {id:'sick',title:'Sick day · Rest & recover',minutes:'No workout scheduled',moves:[]};
+  function workoutFor(date,ignoreSick=false){
+    if(!ignoreSick && ctx?.isSick?.(date))return {id:'sick',title:'Sick day · Rest & recover',minutes:'No workout scheduled',moves:[]};
     const d=weekDay(date),p=state().plan;
     const manual=state().workoutOverrides?.[date];
     if(manual==='a')return {id:'a',title:'Strength A',minutes:'25–30 min',moves:moves.a};
@@ -228,10 +229,122 @@ const QuietSpaces = (() => {
   }
   function renderExercise(){
     const root=$('spaces-exercise-content');root.replaceChildren();
-    const sick=ctx?.isSick?.(selected)===true;
-    $('spaces-workout-override-container').hidden=sick;
-    $('spaces-workout-override').value=state().workoutOverrides?.[selected]||'default';
+    const underlying=workoutFor(selected,true),sick=ctx?.isSick?.(selected)===true;
+    const canMove=['a','b','yoga'].includes(underlying.id);
+    $('spaces-workout-move').disabled=transferBusy||!canMove;
+    $('spaces-workout-add').disabled=transferBusy;
+    $('spaces-workout-reset').hidden=!Object.hasOwn(state().workoutOverrides,selected);
+    $('spaces-workout-reset').disabled=transferBusy;
+    $('spaces-workout-date-summary').textContent=sick
+      ? (canMove?underlying.title+' is paused for this sick day. You can move it to another date.':
+        'Sick day: no workout is scheduled. You can add a workout to a different date.')
+      : canMove
+        ? underlying.title+' scheduled for '+new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(asDate(selected))+'.'
+        : 'No workout on this date. Add a session whenever you like.';
     exerciseRows(root,selected);
+  }
+  function closeWorkoutTransfer(){
+    transferMode=null;transferSource=null;
+    $('spaces-workout-transfer-form').hidden=true;
+    $('spaces-workout-transfer-preview').textContent='';
+  }
+  function formatWorkoutDate(date){
+    return new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(asDate(date));
+  }
+  function transferPreview(){
+    if(!transferMode)return;
+    const target=$('spaces-workout-target').value;
+    const preview=$('spaces-workout-transfer-preview');
+    if(!validDay(target)){
+      preview.textContent='Choose a valid destination date.';return;
+    }
+    if(transferMode==='move'&&target===transferSource){
+      preview.textContent='Choose a different day to move this session.';return;
+    }
+    if(ctx?.isSick?.(target)){
+      preview.textContent='That day is marked sick. Choose a recovery day instead.';return;
+    }
+    const existing=workoutFor(target,true);
+    preview.textContent=['a','b','yoga'].includes(existing.id)
+      ? existing.title+' is already scheduled on '+formatWorkoutDate(target)+'. You will be asked before replacing it; previously completed records remain saved.'
+      : 'This date is available for a workout.';
+  }
+  function showWorkoutTransfer(mode){
+    if(transferBusy)return;
+    const current=workoutFor(selected,true);
+    if(mode==='move'&&!['a','b','yoga'].includes(current.id)){
+      ctx.toast('Select a date with a scheduled workout to move.');return;
+    }
+    transferMode=mode;transferSource=selected;
+    $('spaces-workout-transfer-form').hidden=false;
+    $('spaces-workout-transfer-heading').textContent=mode==='move'?'Move workout':'Add a workout';
+    $('spaces-workout-source').textContent=mode==='move'
+      ? current.title+' · '+formatWorkoutDate(selected)+' → choose a new date. The original day will become a rest day.'
+      : 'Choose a workout and date. Your existing schedule will stay unchanged.';
+    $('spaces-workout-kind-row').hidden=mode==='move';
+    $('spaces-workout-confirm').textContent=mode==='move'?'Move workout':'Add workout';
+    const target=asDate(selected);
+    if(mode==='move')target.setDate(target.getDate()+1);
+    $('spaces-workout-target').value=dayKey(target);
+    transferPreview();
+    $('spaces-workout-target').focus();
+  }
+  async function submitWorkoutTransfer(event){
+    event.preventDefault();
+    if(!transferMode||transferBusy||!state())return;
+    const origin=transferSource,mode=transferMode,target=$('spaces-workout-target').value;
+    if(!validDay(target)||(mode==='move'&&target===origin)){
+      ctx.toast('Choose a different, valid destination date.');return;
+    }
+    if(ctx?.isSick?.(target)){
+      ctx.toast('This date is marked sick. Choose another day.');return;
+    }
+    const source=mode==='move'?workoutFor(origin,true):null;
+    const kind=mode==='move'?source.id:$('spaces-workout-kind').value;
+    if(!['a','b','yoga'].includes(kind)){
+      ctx.toast('Choose a strength or yoga session.');return;
+    }
+    const targetWorkout=workoutFor(target,true);
+    if(['a','b','yoga'].includes(targetWorkout.id)){
+      const okay=confirm(
+        formatWorkoutDate(target)+' already has '+targetWorkout.title+
+        '. Replace that workout for this date? Previously completed records will remain saved.'
+      );
+      if(!okay)return;
+    }
+    const overrides=state().workoutOverrides;
+    const oldSource=overrides[origin],oldTarget=overrides[target];
+    transferBusy=true;
+    $('spaces-workout-confirm').disabled=true;
+    try{
+      if(mode==='move')overrides[origin]='rest';
+      overrides[target]=kind;
+      await ctx.save();
+      ctx.onRoutinesChanged?.();
+      selected=target;
+      $('spaces-date').value=target;
+      closeWorkoutTransfer();
+      renderAll();
+      ctx.toast(mode==='move'?'Workout moved to '+formatWorkoutDate(target)+'.':
+        'Workout added to '+formatWorkoutDate(target)+'.');
+    }catch(error){
+      if(mode==='move'){
+        if(oldSource===undefined)delete overrides[origin];else overrides[origin]=oldSource;
+      }
+      if(oldTarget===undefined)delete overrides[target];else overrides[target]=oldTarget;
+      renderAll();
+      ctx.toast('Could not save the workout change. Please try again.');
+    }finally{
+      transferBusy=false;
+      $('spaces-workout-confirm').disabled=false;
+      renderExercise();
+    }
+  }
+  function restoreWorkoutDefault(){
+    if(transferBusy||!Object.hasOwn(state().workoutOverrides,selected))return;
+    delete state().workoutOverrides[selected];
+    closeWorkoutTransfer();saveAndRefresh();
+    ctx.toast('Restored the regular weekly plan for this date.');
   }
   function render(tab){
     if(!ctx||!state())return;
@@ -300,20 +413,14 @@ const QuietSpaces = (() => {
   function bind(options){
     ctx=options;
     $('spaces-date').value=selected;
-    $('spaces-date').addEventListener('change',e=>{if(validDay(e.target.value)){selected=e.target.value;renderAll();}});
-    $('spaces-today-button').addEventListener('click',()=>{selected=today();renderAll();});
-    $('spaces-workout-override').addEventListener('change',event=>{
-      if(ctx?.isSick?.(selected)){
-        ctx.toast('Workouts are paused on sick days. Choose another date to move a session.');
-        renderExercise();return;
-      }
-      const kind=event.target.value;
-      if(kind==='default')delete state().workoutOverrides[selected];
-      else if(['a','b','yoga','rest'].includes(kind))state().workoutOverrides[selected]=kind;
-      else {renderExercise();return;}
-      saveAndRefresh();
-      ctx.toast('Workout plan adjusted for this date only.');
-    });
+    $('spaces-date').addEventListener('change',e=>{if(validDay(e.target.value)){selected=e.target.value;closeWorkoutTransfer();renderAll();}});
+    $('spaces-today-button').addEventListener('click',()=>{selected=today();closeWorkoutTransfer();renderAll();});
+    $('spaces-workout-move').addEventListener('click',()=>showWorkoutTransfer('move'));
+    $('spaces-workout-add').addEventListener('click',()=>showWorkoutTransfer('add'));
+    $('spaces-workout-reset').addEventListener('click',restoreWorkoutDefault);
+    $('spaces-workout-cancel').addEventListener('click',closeWorkoutTransfer);
+    $('spaces-workout-target').addEventListener('change',transferPreview);
+    $('spaces-workout-transfer-form').addEventListener('submit',e=>{submitWorkoutTransfer(e).catch(()=>{});});
     $('spaces-add-product').addEventListener('click',()=>showEditor(null));
     $('spaces-product-cancel').addEventListener('click',()=>{$('spaces-product-editor').hidden=true;editing=null;});
     $('spaces-product-frequency').addEventListener('change',frequencyVisibility);
